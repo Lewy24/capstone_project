@@ -126,7 +126,6 @@ df.loc[
 print("\nDescriptive stats (clean):")
 print(df.describe())
 
-
 print("\nTickets by priority:")
 print(df.groupby("priority")["ticket_id"].count())
 
@@ -136,19 +135,128 @@ print(df.groupby("category")["ticket_id"].count())
 print("\nAverage resolution hours by priority:")
 print(df.groupby("priority")["resolution_hours"].mean())
 
-
 # ── 5. BUSINESS QUESTION 1 ────────────────────────────────────
-# 
-# [Your analysis code here]
-# [Your chart code here — with title, axis labels, savefig, show]
-# [Write a one-sentence finding in a comment]
+# Which ticket types take longest, and which miss their deadline most?
+
+# Average resolution hours by ticket category
+by_category = df.groupby("category")["resolution_hours"].mean().reset_index()
+
+by_category = by_category.sort_values("resolution_hours", ascending=False)
+
+print("\nAverage Resolution Hours by Category:")
+print(by_category)
+
+
+# SLA deadline: High = 8 hours, Critical = 4 hours
+df["sla_deadline"] = 0
+
+df.loc[df["priority"] == "High", "sla_deadline"] = 8
+df.loc[df["priority"] == "Critical", "sla_deadline"] = 4
+
+# Only include High and Critical tickets with recorded resolution times
+sla_tickets = df[
+    (df["priority"].isin(["High", "Critical"])) &
+    (df["resolution_hours"].notna())
+].copy()
+
+# Identify tickets that missed their deadline
+sla_tickets["sla_breached"] = (
+    sla_tickets["resolution_hours"] > sla_tickets["sla_deadline"]
+)
+
+# Calculate percentage of missed deadlines by category
+by_sla = sla_tickets.groupby("category")["sla_breached"].mean().reset_index()
+
+by_sla["sla_breached"] = by_sla["sla_breached"] * 100
+
+by_sla = by_sla.sort_values("sla_breached", ascending=False)
+
+print("\nSLA Breach Percentage by Category:")
+print(by_sla)
+
+
+# Chart 1: Average Resolution Time
+plt.figure(figsize=(10, 6))
+plt.bar(by_category["category"], by_category["resolution_hours"])
+plt.title("Average Resolution Time by Ticket Category")
+plt.xlabel("Ticket Category")
+plt.ylabel("Average Resolution Hours")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.savefig("charts/q1_resolution_by_category.png")
+plt.show()
+
+
+# Chart 2: SLA Breach Percentage
+plt.figure(figsize=(10, 6))
+plt.bar(by_sla["category"], by_sla["sla_breached"])
+plt.title("SLA Breach Percentage by Ticket Category")
+plt.xlabel("Ticket Category")
+plt.ylabel("Percentage of Missed Deadlines")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.savefig("charts/q1_sla_breaches_by_category.png")
+plt.show()
+# These charts prove that security both takes the longest to resolve and has the highest percent of missed deadlines.
 
 # ── 6. BUSINESS QUESTION 2 ────────────────────────────────────
-# [State your question]
-# [Analysis + chart]
+# Do Critical priority tickets get resolved faster than High priority tickets?
+priority_resolution = df.groupby("priority")["resolution_hours"].mean().reset_index()
+
+# Keep only Critical and High priority tickets
+priority_resolution = priority_resolution[
+    priority_resolution["priority"].isin(["Critical", "High"])
+]
+
+# Sort by average resolution time
+priority_resolution = priority_resolution.sort_values(
+    by="resolution_hours"
+)
+
+print(priority_resolution)
+
+# Create bar chart
+plt.figure(figsize=(8, 5))
+
+plt.bar(priority_resolution["priority"],
+        priority_resolution["resolution_hours"],color=["royalblue", "orange"]
+)
+
+plt.title("Average Resolution Time: Critical vs. High Priority")
+plt.xlabel("Ticket Priority")
+plt.ylabel("Average Resolution Time (Hours)")
+
+plt.tight_layout()
+
+# Save chart
+plt.savefig("charts/q1_priority_resolution.png",dpi=150,bbox_inches="tight")
+
+plt.show() 
+# My analysis show that critical has on average resolution time is higher than the high ticket priority.
 
 # ── 7. BUSINESS QUESTION 3 ────────────────────────────────────
-# [State your question]
-# [Analysis + chart]
+#Which ticket category generates the highest total billed amount?
+
+# Calculate total billed amount by category
+category_revenue = df.groupby("category")["billed_amount"].sum().reset_index()
+
+# Create Seaborn bar chart
+plt.figure(figsize=(10, 6))
+sns.barplot(data=category_revenue, x="category", y="billed_amount")
+
+plt.title("Total Billed Amount by Ticket Category")
+plt.xlabel("Ticket Category")
+plt.ylabel("Total Billed Amount ($)")
+plt.xticks(rotation=45, ha="right")
+
+plt.tight_layout()
+plt.savefig("charts/ticket_category_revenue.png")
+plt.show()
+# In this chart we can see that hardware generates the highest total billed amount, while security and password reset generate the lowest total billed amount. 
+
+
+# ── 8. SAVE CLEAN DATA ────────────────────────────────────────
+df.to_csv("data/clean_data.csv", index=False)
+print("\nCapstone complete. Clean data saved to data/clean_data.csv")
 
 
