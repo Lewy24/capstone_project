@@ -5,4 +5,4 @@
 
 
 ## How to run it
-By clicking the link it will route you to Youtube and plays the video.
+By clicking the picture will route you to the Youtube web browser and allow you to watch the video from there.
